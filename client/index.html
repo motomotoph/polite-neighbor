@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Вежливый сосед — платформа для общения жителей дома" />
+  <title>🏠 Вежливый сосед</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Иконки через Unicode emoji — без внешних зависимостей -->
+</head>
+<body>
+
+  <!-- ══════════════════════════════════════════════════════
+       НАВИГАЦИОННАЯ ПАНЕЛЬ
+       ══════════════════════════════════════════════════════ -->
+  <header class="navbar" id="navbar">
+    <div class="navbar__brand">
+      <span class="navbar__logo">🏠</span>
+      <span class="navbar__title">Вежливый сосед</span>
+    </div>
+
+    <!-- Кнопка гамбургер меню для мобильных -->
+    <button class="navbar__burger" id="navBurger" aria-label="Меню">
+      <span></span><span></span><span></span>
+    </button>
+
+    <!-- Навигационные ссылки -->
+    <nav class="navbar__nav" id="navMenu">
+      <!-- Показываются для НЕавторизованных -->
+      <button class="nav-btn nav-btn--guest" data-page="login">
+        🔑 Войти
+      </button>
+      <button class="nav-btn nav-btn--guest nav-btn--primary" data-page="register">
+        ✨ Регистрация
+      </button>
+
+      <!-- Показываются для авторизованных -->
+      <button class="nav-btn nav-btn--auth" data-page="announcements">
+        📋 Объявления
+      </button>
+      <button class="nav-btn nav-btn--auth" data-page="services">
+        🛠 Услуги
+      </button>
+      <button class="nav-btn nav-btn--auth" data-page="chat">
+        💬 Чат
+        <span class="nav-badge" id="chatBadge" style="display:none">0</span>
+      </button>
+      <button class="nav-btn nav-btn--auth" data-page="profile">
+        👤 <span id="navUserName">Профиль</span>
+      </button>
+      <button class="nav-btn nav-btn--auth nav-btn--danger" id="logoutBtn">
+        🚪 Выйти
+      </button>
+    </nav>
+  </header>
+
+  <!-- ══════════════════════════════════════════════════════
+       ОСНОВНОЙ КОНТЕНТ — все страницы SPA
+       ══════════════════════════════════════════════════════ -->
+  <main class="main" id="mainContent">
+
+    <!-- ─── СТРАНИЦА: ГЛАВНАЯ / ЛЕНДИНГ ──────────────────── -->
+    <section class="page" id="page-home">
+      <div class="hero">
+        <div class="hero__content">
+          <h1 class="hero__title">🏠 Вежливый сосед</h1>
+          <p class="hero__subtitle">
+            Платформа для общения жителей вашего дома.<br />
+            Публикуйте объявления, предлагайте услуги, общайтесь в чате.
+          </p>
+          <div class="hero__actions">
+            <button class="btn btn--primary btn--lg" data-page="register">
+              ✨ Начать бесплатно
+            </button>
+            <button class="btn btn--outline btn--lg" data-page="login">
+              🔑 Войти
+            </button>
+          </div>
+        </div>
+        <div class="hero__image">🏘️</div>
+      </div>
+
+      <!-- Счётчики статистики -->
+      <div class="stats-bar">
+        <div class="stats-bar__item">
+          <span class="stats-bar__num" id="statUsers">—</span>
+          <span class="stats-bar__label">Жителей</span>
+        </div>
+        <div class="stats-bar__item">
+          <span class="stats-bar__num" id="statAnn">—</span>
+          <span class="stats-bar__label">Объявлений</span>
+        </div>
+        <div class="stats-bar__item">
+          <span class="stats-bar__num" id="statSrv">—</span>
+          <span class="stats-bar__label">Услуг</span>
+        </div>
+        <div class="stats-bar__item">
+          <span class="stats-bar__num" id="statMsg">—</span>
+          <span class="stats-bar__label">Сообщений</span>
+        </div>
+      </div>
+
+      <!-- Описание функций -->
+      <div class="features">
+        <div class="feature-card">
+          <div class="feature-card__icon">📋</div>
+          <h3 class="feature-card__title">Объявления</h3>
+          <p class="feature-card__text">
+            Потеряли ключи? Продаёте коляску? Организуете субботник?
+            Расскажите соседям!
+          </p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-card__icon">🛠</div>
+          <h3 class="feature-card__title">Услуги</h3>
+          <p class="feature-card__text">
+            Предложите свои услуги или найдите мастера рядом с домом.
+          </p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-card__icon">💬</div>
+          <h3 class="feature-card__title">Общий чат</h3>
+          <p class="feature-card__text">
+            Живое общение с соседями в реальном времени через WebSocket.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── СТРАНИЦА: ВХОД ─────────────────────────────────── -->
+    <section class="page" id="page-login">
+      <div class="auth-container">
+        <div class="auth-card">
+          <div class="auth-card__header">
+            <div class="auth-card__icon">🔑</div>
+            <h2 class="auth-card__title">Вход в аккаунт</h2>
+            <p class="auth-card__subtitle">Рады снова видеть вас!</p>
+          </div>
+
+          <form class="auth-form" id="loginForm" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="loginEmail">Email</label>
+              <input
+                class="form-input"
+                type="email"
+                id="loginEmail"
+                name="email"
+                placeholder="ivan@example.com"
+                autocomplete="email"
+                required
+              />
+              <span class="form-error" id="loginEmailError"></span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="loginPassword">Пароль</label>
+              <div class="input-with-toggle">
+                <input
+                  class="form-input"
+                  type="password"
+                  id="loginPassword"
+                  name="password"
+                  placeholder="Ваш пароль"
+                  autocomplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  class="input-toggle"
+                  data-target="loginPassword"
+                  aria-label="Показать/скрыть пароль"
+                >👁</button>
+              </div>
+              <span class="form-error" id="loginPasswordError"></span>
+            </div>
+
+            <div class="form-alert" id="loginAlert" style="display:none"></div>
+
+            <button class="btn btn--primary btn--full" type="submit" id="loginSubmit">
+              🔑 Войти
+            </button>
+          </form>
+
+          <div class="auth-card__footer">
+            Нет аккаунта?
+            <button class="link-btn" data-page="register">Зарегистрироваться</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── СТРАНИЦА: РЕГИСТРАЦИЯ ─────────────────────────── -->
+    <section class="page" id="page-register">
+      <div class="auth-container">
+        <div class="auth-card">
+          <div class="auth-card__header">
+            <div class="auth-card__icon">✨</div>
+            <h2 class="auth-card__title">Регистрация</h2>
+            <p class="auth-card__subtitle">Присоединяйтесь к соседям!</p>
+          </div>
+
+          <form class="auth-form" id="registerForm" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="regName">Имя *</label>
+              <input
+                class="form-input"
+                type="text"
+                id="regName"
+                name="name"
+                placeholder="Иван Петров"
+                autocomplete="name"
+                required
+              />
+              <span class="form-error" id="regNameError"></span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="regEmail">Email *</label>
+              <input
+                class="form-input"
+                type="email"
+                id="regEmail"
+                name="email"
+                placeholder="ivan@example.com"
+                autocomplete="email"
+                required
+              />
+              <span class="form-error" id="regEmailError"></span>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="regApartment">Квартира</label>
+                <input
+                  class="form-input"
+                  type="text"
+                  id="regApartment"
+                  name="apartment"
+                  placeholder="42"
+                  maxlength="20"
+                />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="regPhone">Телефон</label>
+                <input
+                  class="form-input"
+                  type="tel"
+                  id="regPhone"
+                  name="phone"
+                  placeholder="+7 999 123-45-67"
+                  autocomplete="tel"
+                />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="regPassword">Пароль *</label>
+              <div class="input-with-toggle">
+                <input
+                  class="form-input"
+                  type="password"
+                  id="regPassword"
+                  name="password"
+                  placeholder="Минимум 6 символов"
+                  autocomplete="new-password"
+                  required
+                />
+                <button
+                  type="button"
+                  class="input-toggle"
+                  data-target="regPassword"
+                  aria-label="Показать/скрыть пароль"
+                >👁</button>
+              </div>
+              <!-- Индикатор надёжности пароля -->
+              <div class="password-strength" id="passwordStrength">
+                <div class="password-strength__bar">
+                  <div class="password-strength__fill" id="strengthFill"></div>
+                </div>
+                <span class="password-strength__label" id="strengthLabel"></span>
+              </div>
+              <span class="form-error" id="regPasswordError"></span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="regPasswordConfirm">
+                Подтвердите пароль *
+              </label>
+              <div class="input-with-toggle">
+                <input
+                  class="form-input"
+                  type="password"
+                  id="regPasswordConfirm"
+                  name="passwordConfirm"
+                  placeholder="Повторите пароль"
+                  autocomplete="new-password"
+                  required
+                />
+                <button
+                  type="button"
+                  class="input-toggle"
+                  data-target="regPasswordConfirm"
+                  aria-label="Показать/скрыть пароль"
+                >👁</button>
+              </div>
+              <span class="form-error" id="regPasswordConfirmError"></span>
+            </div>
+
+            <div class="form-alert" id="registerAlert" style="display:none"></div>
+
+            <button
+              class="btn btn--primary btn--full"
+              type="submit"
+              id="registerSubmit"
+            >
+              ✨ Зарегистрироваться
+            </button>
+          </form>
+
+          <div class="auth-card__footer">
+            Уже есть аккаунт?
+            <button class="link-btn" data-page="login">Войти</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── СТРАНИЦА: ОБЪЯВЛЕНИЯ ──────────────────────────── -->
+    <section class="page" id="page-announcements">
+      <div class="page-container">
+
+        <!-- Шапка страницы -->
+        <div class="page-header">
+          <div class="page-header__left">
+            <h2 class="page-title">📋 Объявления</h2>
+            <p class="page-subtitle">Новости и объявления от жителей дома</p>
+          </div>
+          <button class="btn btn--primary" id="newAnnouncementBtn">
+            + Создать объявление
+          </button>
+        </div>
+
+        <!-- Фильтры и поиск -->
+        <div class="filters-bar">
+          <div class="search-box">
+            <span class="search-box__icon">🔍</span>
+            <input
+              class="search-box__input"
+              type="text"
+              id="annSearch"
+              placeholder="Поиск объявлений..."
+            />
+          </div>
+          <div class="filter-tabs" id="annCategoryFilter">
+            <button class="filter-tab filter-tab--active" data-category="all">
+              Все
+            </button>
+            <button class="filter-tab" data-category="general">🏠 Общее</button>
+            <button class="filter-tab" data-category="lost">🔍 Потеряно</button>
+            <button class="filter-tab" data-category="sell">💰 Продажа</button>
+            <button class="filter-tab" data-category="event">🎉 События</button>
+            <button class="filter-tab" data-category="help">🤝 Помощь</button>
+            <button class="filter-tab" data-category="other">📌 Другое</button>
+          </div>
+        </div>
+
+        <!-- Список объявлений -->
+        <div class="cards-grid" id="announcementsList">
+          <div class="loading-state">
+            <div class="spinner"></div>
+            <p>Загрузка объявлений...</p>
+          </div>
+        </div>
+
+        <!-- Пагинация -->
+        <div class="pagination" id="annPagination" style="display:none">
+          <button class="btn btn--outline btn--sm" id="annPrevPage">← Назад</button>
+          <span class="pagination__info" id="annPageInfo">1 / 1</span>
+          <button class="btn btn--outline btn--sm" id="annNextPage">Вперёд →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── СТРАНИЦА: УСЛУГИ ──────────────────────────────── -->
+    <section class="page" id="page-services">
+      <div class="page-container">
+
+        <div class="page-header">
+          <div class="page-header__left">
+            <h2 class="page-title">🛠 Услуги</h2>
+            <p class="page-subtitle">Предложения от жителей вашего дома</p>
+          </div>
+          <button class="btn btn--primary" id="newServiceBtn">
+            + Предложить услугу
+          </button>
+        </div>
+
+        <!-- Фильтры и поиск -->
+        <div class="filters-bar">
+          <div class="search-box">
+            <span class="search-box__icon">🔍</span>
+            <input
+              class="search-box__input"
+              type="text"
+              id="srvSearch"
+              placeholder="Поиск услуг..."
+            />
+          </div>
+          <div class="filter-tabs" id="srvCategoryFilter">
+            <button class="filter-tab filter-tab--active" data-category="all">
+              Все
+            </button>
+            <button class="filter-tab" data-category="repair">🔧 Ремонт</button>
+            <button class="filter-tab" data-category="cleaning">🧹 Уборка</button>
+            <button class="filter-tab" data-category="tutoring">📚 Обучение</button>
+            <button class="filter-tab" data-category="delivery">📦 Доставка</button>
+            <button class="filter-tab" data-category="beauty">💅 Красота</button>
+            <button class="filter-tab" data-category="it">💻 IT</button>
+            <button class="filter-tab" data-category="other">📌 Другое</button>
+          </div>
+        </div>
+
+        <div class="cards-grid" id="servicesList">
+          <div class="loading-state">
+            <div class="spinner"></div>
+            <p>Загрузка услуг...</p>
+          </div>
+        </div>
+
+        <div class="pagination" id="srvPagination" style="display:none">
+          <button class="btn btn--outline btn--sm" id="srvPrevPage">← Назад</button>
+          <span class="pagination__info" id="srvPageInfo">1 / 1</span>
+          <button class="btn btn--outline btn--sm" id="srvNextPage">Вперёд →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── СТРАНИЦА: ЧАТ ─────────────────────────────────── -->
+    <section class="page" id="page-chat">
+      <div class="chat-layout">
+
+        <!-- Боковая панель онлайн-пользователей -->
+        <aside class="chat-sidebar">
+          <div class="chat-sidebar__header">
+            <h3>🟢 Онлайн</h3>
+            <span class="online-count" id="onlineCount">0</span>
+          </div>
+          <ul class="online-list" id="onlineList">
+            <li class="online-list__empty">Нет пользователей онлайн</li>
+          </ul>
+        </aside>
+
+        <!-- Основная область чата -->
+        <div class="chat-main">
+          <div class="chat-main__header">
+            <h2>💬 Общий чат дома</h2>
+            <div class="chat-status" id="chatStatus">
+              <span class="chat-status__dot chat-status__dot--offline"></span>
+              <span class="chat-status__text">Не подключён</span>
+            </div>
+          </div>
+
+          <!-- Сообщения -->
+          <div class="chat-messages" id="chatMessages">
+            <div class="chat-messages__empty">
+              <p>🔌 Подключение к чату...</p>
+            </div>
+          </div>
+
+          <!-- Индикатор печати -->
+          <div class="typing-indicator" id="typingIndicator" style="display:none">
+            <span id="typingText">кто-то печатает...</span>
+            <span class="typing-dots">
+              <span></span><span></span><span></span>
+            </span>
+          </div>
+
+          <!-- Форма отправки -->
+          <form class="chat-input-form" id="chatForm">
+            <textarea
+              class="chat-input"
+              id="chatInput"
+              placeholder="Написать сообщение... (Enter — отправить, Shift+Enter — перенос)"
+              rows="1"
+              maxlength="1000"
+              disabled
+            ></textarea>
+            <div class="chat-input-actions">
+              <span class="chat-char-count" id="chatCharCount">0/1000</span>
+              <button
+                class="btn btn--primary"
+                type="submit"
+                id="chatSendBtn"
+                disabled
+              >
+                ➤ Отправить
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── СТРАНИЦА: ПРОФИЛЬ ─────────────────────────────── -->
+    <section class="page" id="page-profile">
+      <div class="page-container page-container--narrow">
+
+        <!-- Шапка профиля -->
+        <div class="profile-header">
+          <div class="profile-avatar" id="profileAvatar">👤</div>
+          <div class="profile-header__info">
+            <h2 class="profile-header__name" id="profileName">—</h2>
+            <p class="profile-header__email" id="profileEmail">—</p>
+            <p class="profile-header__meta" id="profileMeta">—</p>
+          </div>
+        </div>
+
+        <!-- Статистика пользователя -->
+        <div class="profile-stats" id="profileStats">
+          <div class="profile-stat">
+            <span class="profile-stat__num" id="myAnnCount">—</span>
+            <span class="profile-stat__label">Объявлений</span>
+          </div>
+          <div class="profile-stat">
+            <span class="profile-stat__num" id="mySrvCount">—</span>
+            <span class="profile-stat__label">Услуг</span>
+          </div>
+          <div class="profile-stat">
+            <span class="profile-stat__num" id="myMsgCount">—</span>
+            <span class="profile-stat__label">Сообщений</span>
+          </div>
+        </div>
+
+        <!-- Вкладки профиля -->
+        <div class="tabs">
+          <button class="tab tab--active" data-tab="profile-edit">
+            ✏️ Редактировать
+          </button>
+          <button class="tab" data-tab="profile-password">
+            🔒 Пароль
+          </button>
+          <button class="tab" data-tab="profile-my-announcements">
+            📋 Мои объявления
+          </button>
+          <button class="tab" data-tab="profile-my-services">
+            🛠 Мои услуги
+          </button>
+        </div>
+
+        <!-- Вкладка: Редактировать профиль -->
+        <div class="tab-content tab-content--active" id="tab-profile-edit">
+          <div class="card">
+            <h3 class="card__title">Личные данные</h3>
+            <form id="profileEditForm" novalidate>
+              <div class="form-group">
+                <label class="form-label" for="editName">Имя</label>
+                <input
+                  class="form-input"
+                  type="text"
+                  id="editName"
+                  name="name"
+                  placeholder="Ваше имя"
+                />
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="editApartment">Квартира</label>
+                  <input
+                    class="form-input"
+                    type="text"
+                    id="editApartment"
+                    name="apartment"
+                    placeholder="42"
+                    maxlength="20"
+                  />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="editPhone">Телефон</label>
+                  <input
+                    class="form-input"
+                    type="tel"
+                    id="editPhone"
+                    name="phone"
+                    placeholder="+7 999 123-45-67"
+                  />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="editBio">
+                  О себе
+                  <span class="form-label__hint">(до 500 символов)</span>
+                </label>
+                <textarea
+                  class="form-input form-textarea"
+                  id="editBio"
+                  name="bio"
+                  placeholder="Расскажите немного о себе..."
+                  rows="3"
+                  maxlength="500"
+                ></textarea>
+              </div>
+              <div class="form-alert" id="profileEditAlert" style="display:none"></div>
+              <button class="btn btn--primary" type="submit">
+                💾 Сохранить изменения
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Вкладка: Изменить пароль -->
+        <div class="tab-content" id="tab-profile-password">
+          <div class="card">
+            <h3 class="card__title">Изменить пароль</h3>
+            <form id="passwordChangeForm" novalidate>
+              <div class="form-group">
+                <label class="form-label" for="currentPassword">
+                  Текущий пароль
+                </label>
+                <div class="input-with-toggle">
+                  <input
+                    class="form-input"
+                    type="password"
+                    id="currentPassword"
+                    placeholder="Текущий пароль"
+                    autocomplete="current-password"
+                  />
+                  <button
+                    type="button"
+                    class="input-toggle"
+                    data-target="currentPassword"
+                  >👁</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="newPassword">Новый пароль</label>
+                <div class="input-with-toggle">
+                  <input
+                    class="form-input"
+                    type="password"
+                    id="newPassword"
+                    placeholder="Минимум 6 символов"
+                    autocomplete="new-password"
+                  />
+                  <button
+                    type="button"
+                    class="input-toggle"
+                    data-target="newPassword"
+                  >👁</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="confirmNewPassword">
+                  Подтвердите новый пароль
+                </label>
+                <div class="input-with-toggle">
+                  <input
+                    class="form-input"
+                    type="password"
+                    id="confirmNewPassword"
+                    placeholder="Повторите новый пароль"
+                    autocomplete="new-password"
+                  />
+                  <button
+                    type="button"
+                    class="input-toggle"
+                    data-target="confirmNewPassword"
+                  >👁</button>
+                </div>
+              </div>
+              <div class="form-alert" id="passwordChangeAlert" style="display:none">
+              </div>
+              <button class="btn btn--primary" type="submit">
+                🔒 Изменить пароль
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Вкладка: Мои объявления -->
+        <div class="tab-content" id="tab-profile-my-announcements">
+          <div class="card">
+            <div class="card__header">
+              <h3 class="card__title">Мои объявления</h3>
+              <button class="btn btn--primary btn--sm" data-page="announcements">
+                + Создать
+              </button>
+            </div>
+            <div id="myAnnouncementsList">
+              <div class="loading-state">
+                <div class="spinner"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Вкладка: Мои услуги -->
+        <div class="tab-content" id="tab-profile-my-services">
+          <div class="card">
+            <div class="card__header">
+              <h3 class="card__title">Мои услуги</h3>
+              <button class="btn btn--primary btn--sm" data-page="services">
+                + Добавить
+              </button>
+            </div>
+            <div id="myServicesList">
+              <div class="loading-state">
+                <div class="spinner"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Опасная зона -->
+        <div class="danger-zone">
+          <h3 class="danger-zone__title">⚠️ Опасная зона</h3>
+          <p class="danger-zone__text">
+            Удаление аккаунта необратимо. Все ваши данные будут деактивированы.
+          </p>
+          <button class="btn btn--danger" id="deleteAccountBtn">
+            🗑 Удалить аккаунт
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ══════════════════════════════════════════════════════
+       МОДАЛЬНЫЕ ОКНА
+       ══════════════════════════════════════════════════════ -->
+
+  <!-- Оверлей для всех модалок -->
+  <div class="modal-overlay" id="modalOverlay"></div>
+
+  <!-- ─── Модалка: Создать/редактировать объявление ──────── -->
+  <div class="modal" id="modalAnnouncement" role="dialog" aria-modal="true">
+    <div class="modal__header">
+      <h3 class="modal__title" id="modalAnnouncementTitle">
+        📋 Новое объявление
+      </h3>
+      <button class="modal__close" data-close-modal="modalAnnouncement">✕</button>
+    </div>
+    <div class="modal__body">
+      <form id="announcementForm" novalidate>
+        <input type="hidden" id="annEditId" value="" />
+
+        <div class="form-group">
+          <label class="form-label" for="annTitle">
+            Заголовок * <span class="form-label__hint">(3-200 символов)</span>
+          </label>
+          <input
+            class="form-input"
+            type="text"
+            id="annTitle"
+            placeholder="Краткий
+                        placeholder="Краткий заголовок объявления"
+            maxlength="200"
+            required
+          />
+          <span class="form-error" id="annTitleError"></span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="annCategory">Категория</label>
+          <select class="form-input form-select" id="annCategory">
+            <option value="general">🏠 Общее</option>
+            <option value="lost">🔍 Потеряно/Найдено</option>
+            <option value="sell">💰 Продажа</option>
+            <option value="event">🎉 Мероприятие</option>
+            <option value="help">🤝 Нужна помощь</option>
+            <option value="other">📌 Другое</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="annDescription">
+            Описание * <span class="form-label__hint">(10-5000 символов)</span>
+          </label>
+          <textarea
+            class="form-input form-textarea"
+            id="annDescription"
+            placeholder="Подробно опишите суть объявления..."
+            rows="5"
+            maxlength="5000"
+            required
+          ></textarea>
+          <div class="textarea-counter">
+            <span id="annDescCounter">0</span>/5000
+          </div>
+          <span class="form-error" id="annDescError"></span>
+        </div>
+
+        <div class="form-alert" id="annFormAlert" style="display:none"></div>
+      </form>
+    </div>
+    <div class="modal__footer">
+      <button class="btn btn--outline" data-close-modal="modalAnnouncement">
+        Отмена
+      </button>
+      <button class="btn btn--primary" id="annFormSubmit">
+        📋 Опубликовать
+      </button>
+    </div>
+  </div>
+
+  <!-- ─── Модалка: Создать/редактировать услугу ──────────── -->
+  <div class="modal" id="modalService" role="dialog" aria-modal="true">
+    <div class="modal__header">
+      <h3 class="modal__title" id="modalServiceTitle">🛠 Новая услуга</h3>
+      <button class="modal__close" data-close-modal="modalService">✕</button>
+    </div>
+    <div class="modal__body">
+      <form id="serviceForm" novalidate>
+        <input type="hidden" id="srvEditId" value="" />
+
+        <div class="form-group">
+          <label class="form-label" for="srvTitle">
+            Название * <span class="form-label__hint">(3-200 символов)</span>
+          </label>
+          <input
+            class="form-input"
+            type="text"
+            id="srvTitle"
+            placeholder="Например: Ремонт сантехники"
+            maxlength="200"
+            required
+          />
+          <span class="form-error" id="srvTitleError"></span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="srvCategory">Категория</label>
+          <select class="form-input form-select" id="srvCategory">
+            <option value="repair">🔧 Ремонт</option>
+            <option value="cleaning">🧹 Уборка</option>
+            <option value="tutoring">📚 Репетиторство</option>
+            <option value="delivery">📦 Доставка</option>
+            <option value="beauty">💅 Красота и здоровье</option>
+            <option value="it">💻 IT помощь</option>
+            <option value="other">📌 Другое</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="srvDescription">
+            Описание * <span class="form-label__hint">(10-3000 символов)</span>
+          </label>
+          <textarea
+            class="form-input form-textarea"
+            id="srvDescription"
+            placeholder="Опишите услугу подробно..."
+            rows="4"
+            maxlength="3000"
+            required
+          ></textarea>
+          <div class="textarea-counter">
+            <span id="srvDescCounter">0</span>/3000
+          </div>
+          <span class="form-error" id="srvDescError"></span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="srvPrice">Стоимость</label>
+            <input
+              class="form-input"
+              type="text"
+              id="srvPrice"
+              placeholder="Например: 500 руб/час"
+              maxlength="100"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="srvContact">Контакт</label>
+            <input
+              class="form-input"
+              type="text"
+              id="srvContact"
+              placeholder="+7 999 123-45-67"
+              maxlength="200"
+            />
+          </div>
+        </div>
+
+        <div class="form-alert" id="srvFormAlert" style="display:none"></div>
+      </form>
+    </div>
+    <div class="modal__footer">
+      <button class="btn btn--outline" data-close-modal="modalService">
+        Отмена
+      </button>
+      <button class="btn btn--primary" id="srvFormSubmit">
+        🛠 Сохранить
+      </button>
+    </div>
+  </div>
+
+  <!-- ─── Модалка: Просмотр объявления ──────────────────── -->
+  <div class="modal modal--view" id="modalViewAnnouncement" role="dialog" aria-modal="true">
+    <div class="modal__header">
+      <h3 class="modal__title" id="viewAnnTitle">Объявление</h3>
+      <button class="modal__close" data-close-modal="modalViewAnnouncement">✕</button>
+    </div>
+    <div class="modal__body" id="viewAnnBody">
+    </div>
+    <div class="modal__footer" id="viewAnnFooter">
+      <button class="btn btn--outline" data-close-modal="modalViewAnnouncement">
+        Закрыть
+      </button>
+    </div>
+  </div>
+
+  <!-- ─── Модалка: Просмотр услуги ──────────────────────── -->
+  <div class="modal modal--view" id="modalViewService" role="dialog" aria-modal="true">
+    <div class="modal__header">
+      <h3 class="modal__title" id="viewSrvTitle">Услуга</h3>
+      <button class="modal__close" data-close-modal="modalViewService">✕</button>
+    </div>
+    <div class="modal__body" id="viewSrvBody">
+    </div>
+    <div class="modal__footer" id="viewSrvFooter">
+      <button class="btn btn--outline" data-close-modal="modalViewService">
+        Закрыть
+      </button>
+    </div>
+  </div>
+
+  <!-- ─── Модалка: Подтверждение удаления ───────────────── -->
+  <div class="modal modal--sm" id="modalConfirm" role="dialog" aria-modal="true">
+    <div class="modal__header">
+      <h3 class="modal__title" id="confirmTitle">Подтверждение</h3>
+      <button class="modal__close" data-close-modal="modalConfirm">✕</button>
+    </div>
+    <div class="modal__body">
+      <p class="confirm-text" id="confirmText">Вы уверены?</p>
+      <div class="form-group" id="confirmPasswordGroup" style="display:none">
+        <label class="form-label" for="confirmPassword">
+          Введите пароль для подтверждения
+        </label>
+        <input
+          class="form-input"
+          type="password"
+          id="confirmPassword"
+          placeholder="Ваш пароль"
+        />
+      </div>
+      <div class="form-alert" id="confirmAlert" style="display:none"></div>
+    </div>
+    <div class="modal__footer">
+      <button class="btn btn--outline" data-close-modal="modalConfirm">
+        Отмена
+      </button>
+      <button class="btn btn--danger" id="confirmActionBtn">
+        Удалить
+      </button>
+    </div>
+  </div>
+
+  <!-- ─── Уведомления (toast) ────────────────────────────── -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Скрипт приложения -->
+  <script src="app.js"></script>
+</body>
+</html>
